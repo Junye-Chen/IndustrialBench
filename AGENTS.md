@@ -13,6 +13,37 @@ RoboSimStudio is a Newton-native simulation toolkit. Packages:
 - `robosimstudio_real2sim_agent/`: the live page that rebuilds a `scene.py`
   on every save, and the `./ctl` command line onto it.
 
+## Setup
+
+[uv](https://docs.astral.sh/uv/) is the only requirement; the first `uv run`
+builds the environment. A GPU is needed only by the `medium` and `slow` tiers;
+without one `export UV_NO_GROUP=rtx` leaves out the 1.8 GB path tracer.
+`uvx pre-commit install` puts ruff on every commit.
+
+## How the library is put together
+
+Imports go one way, and the partition is load-bearing (the full story is the
+docstring of `robosimstudio/__init__.py`):
+
+- `robosimstudio/` is the core tier, in layers: `core` (one Newton scene made
+  steppable, controllable, observable) under `specs` (the frozen IR the layers
+  above it speak) under `scene` (the compiler) under `sim` (the front door:
+  `Scene`, `Sim`, `Ref`). `engines/` couples foreign engines -- SuperDex,
+  Genesis -- beside Newton through the duck-typed `CosimBridge` protocol;
+  `solvers/` holds the IK, motion and render solvers.
+- The flat `rss.` namespace is core-tier only and resolved lazily (PEP 562):
+  `import robosimstudio` names nothing. Benchmark names (`Env`, `get_task`)
+  are imports from `robosimstudio_bench`, never `rss.`.
+- Content is not in the packages: a shipped kind is one module in
+  `robosimstudio_materials/` found by a registry scan, and a task is a
+  directory found by scanning the roots `robosimstudio/roots.py` declares.
+- Where a scene runs is one rule (`robosimstudio/machine.py`):
+  `device="auto"|"cpu"|"cuda"`, or `ROBOSIMSTUDIO_DEVICE` for a whole shell.
+  Physics follows the device -- a CPU build swaps in the CPU backends by
+  itself -- and the renderer runs where the physics does
+  (`ROBOSIMSTUDIO_RENDERER`). `python -m robosimstudio.machine` answers for a
+  shell.
+
 ## Read first
 
 1. [`README.md`](README.md): what is here and how to run it.
@@ -42,6 +73,18 @@ do not run the tiers for it, and do not add its tests to `tests/`.
 - `uv run --extra gap python scripts/testrun.py --tier medium`: needs the GPU;
   builds and steps scenes.
 - `uvx ruff@0.16.1 check . && uvx ruff@0.16.1 format . --check`.
+- One test module: `uv run python -m unittest tests.test_cosim_contract` --
+  the runner is stdlib unittest, and `scripts/testrun.py --list` names every
+  module and its tier. Every `tests/test_*.py` declares
+  `TIER = "fast" | "medium" | "slow" | "cpu"`, read by AST, never by import;
+  the runner refuses a module without one.
+- An optional backend (mujoco, torch, trimesh, viser, scipy, superdex,
+  genesis, ...) is imported inside the function that needs it, never at module
+  scope: ruff's banned-module-level-imports rule enforces it, and a base
+  install never pays for a backend it does not use.
+- An example folder's README sections are written by
+  `scripts/example_readmes.py` from its scripts' docstrings; run it (or
+  `--check`) rather than editing the marked block.
 - `examples/live/run/` and `examples/live/twins/` are not committed. A commit message is a lowercase
   `area:` prefix and one declarative sentence
   (`studio: the room, and lights that match the render`).
