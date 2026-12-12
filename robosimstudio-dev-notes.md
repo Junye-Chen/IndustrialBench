@@ -39,7 +39,9 @@
 
 ### 环境
 
-- **GitHub 直连超时**(2026-12 确认):用镜像 `gh-proxy.com` 或 `ghfast.top`,格式 `git clone https://gh-proxy.com/https://github.com/xxx/xxx.git`。仓库 remote 目前指向镜像,**要 push 自己的代码前先改回官方地址**。
+- **GitHub 直连超时**(2026-12 确认):用镜像 `gh-proxy.com` 或 `ghfast.top`,格式 `git clone https://gh-proxy.com/https://github.com/xxx/xxx.git`。仓库已配置 `url.insteadOf` 本地改写:remote 写官方地址,流量自动走 `gh-proxy.com`,push 也走。
+- **推送到远程需要 token 授权**:本仓库 origin 是 `https://github.com/Junye-Chen/IndustrialBench.git`,凭据存在 `~/.git-credentials-industrialbench`(权限 600,勿提交勿外传),由仓库本地 `credential.helper` 读取。**fine-grained PAT 必须显式勾选目标仓库 + Contents 读写权限**,否则 403 "denied"(认证成功但无仓库权限)。
+- **严禁把 token 写进任何被跟踪的文件**(如 CLAUDE.md、AGENTS.md):`.gitignore` 对**已跟踪文件不生效**,`git add .` 照样会提交上去。个人脚本类文件用 `.git/info/exclude` 做本地排除(当前已排除 `switch-claude-profile.sh`),比改 `.gitignore` 干净。
 - **没有 GPU 的机器**:`export UV_NO_GROUP=rtx` 跳过 1.8 GB 的路径追踪渲染器;CPU 跑仿真完全可行(MuJoCo C 库)。
 - 包管理只有 uv,首次 `uv run` 自动建环境,不需要手动 pip。
 
@@ -92,3 +94,4 @@
 | --- | --- | --- |
 | 2026-12-12 | Claude(经 chenjunye 确认) | 初版:三大关键机制 + 环境/仓库规矩/任务/仿真四类坑;详见配套 pipeline 文档 |
 | 2026-12-12 | Claude | 新增 §二点五:动态场景/传送带调研结论(机制现成、substep 钩子实体与 wave 模式的冲突) |
+| 2026-12-12 | Claude | 环境节更新:远程改为 Junye-Chen/IndustrialBench + 代理改写 + token 凭据方案 + 已跟踪文件不受 .gitignore 保护的坑 |
